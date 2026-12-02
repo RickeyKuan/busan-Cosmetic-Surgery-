@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-Day vs JRYN 療程費用比較</title>
+<style>
+  /* 淺色風格 */
+  :root{
+    --bg:#f6f8fb; --card:#ffffff; --line:#e3e8ef; --text:#1f2937; --muted:#6b7280;
+    --d:#0f9d9a; --j:#a3253f; --ok:#15803d; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.5}
+  header{padding:24px 20px 8px;max-width:1200px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:22px}
+  .sub{color:var(--muted);font-size:13px}
+  main{max-width:1200px;margin:0 auto;padding:0 20px 80px}
+
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0;font-size:14px}
+  .controls button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px}
+  .controls button:hover{background:#eef2f7}
+  .controls input[type=number]{width:100px;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+  .controls label{display:flex;align-items:center;gap:6px}
+
+  .summary{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h3{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+  .card .krw{font-size:22px;font-weight:700}
+  .card .twd{font-size:14px;color:var(--muted)}
+  .card.d{border-top:4px solid var(--d)} .card.j{border-top:4px solid var(--j)} .card.diff{border-top:4px solid #64748b}
+  .note{font-size:12px;color:var(--warn);margin-top:6px}
+  .verdict{font-weight:700}
+
+  .cat{margin-top:26px;font-weight:700;font-size:17px;border-left:5px solid #94a3b8;padding-left:10px}
+  .subhead{margin:10px 0 2px;font-size:13px;color:var(--muted);font-weight:600}
+  details{margin-top:10px}
+  summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:4px 0}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+  th{background:#f1f5f9;font-size:12px;color:var(--muted)}
+  th.d{color:var(--d)} th.j{color:var(--j)}
+  tr:last-child td{border-bottom:none}
+  tr.sel{background:#fffbeb}
+  td.p{white-space:nowrap}
+  .sub2{display:block;font-size:12px;color:var(--muted)}
+  .none{color:#9ca3af}
+  .best{color:var(--ok);font-weight:700}
+  .tag{font-size:12px;color:var(--muted)}
+  ul.off{margin:0;padding-left:16px;font-size:12px;color:#374151}
+  ul.off li.d::marker{color:var(--d)} ul.off li.j::marker{color:var(--j)}
+  .offgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  .offbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .offbox.d{border-top:4px solid var(--d)} .offbox.j{border-top:4px solid var(--j)}
+  .offbox h3{margin:0 0 6px;font-size:15px}
+  .offbox ul{margin:0;padding-left:18px;font-size:13px}
+  .offbox li{margin-bottom:4px}
+  footer{margin-top:28px;font-size:12px;color:var(--muted)}
+  @media(max-width:860px){.cards,.offgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>D-Day vs JRYN 南浦 療程費用比較</h1>
+  <div class="sub">勾選療程,即時比較兩家各項與總價。價格單位:韓元(KRW),預設未含 10% 稅。兩家都有報價的項目放上方表格;對不起來的(單家才有或規格不同)收在「無法對應」。</div>
+</header>
+<main>
+  <div class="controls">
+    <button id="btnClear">清除勾選</button>
+    <label>匯率 1 KRW = <input type="number" id="rate" step="0.000001" value="0.024787"> TWD</label>
+    <label><input type="checkbox" id="tax"> 含 10% 稅</label>
+  </div>
+
+  <div class="summary">
+    <div class="cards">
+      <div class="card d"><h3>D-Day 總價</h3><div class="krw" id="dK">0</div><div class="twd" id="dT">≈ NT$0</div></div>
+      <div class="card j"><h3>JRYN 總價</h3><div class="krw" id="jK">0</div><div class="twd" id="jT">≈ NT$0</div></div>
+      <div class="card diff"><h3>兩家都有報價的項目比較</h3>
+        <div class="verdict" id="verdict">請先勾選項目</div>
+        <div class="twd" id="diffT"></div>
+      </div>
+    </div>
+    <div class="note" id="missNote"></div>
+  </div>
+
+  <div id="tables"></div>
+
+  <div class="cat">兩家優惠總覽(僅條列,不可選)</div>
+  <div class="offgrid">
+    <div class="offbox d"><h3>D-Day</h3><ul id="offD"></ul></div>
+    <div class="offbox j"><h3>JRYN 南浦</h3><ul id="offJ"></ul></div>
+  </div>
+
+  <footer>
+    資料來源:兩家院方提供的價目表與優惠圖(2026/12/2 整理);匯率取自 ExchangeRate-API,實際刷卡或換匯會有價差。<br>
+    價格僅供參考,以現場為準。D-Day 列價皆為「初訪問優惠」價;ONDA、黃金微針為 12 月限定活動價。標「推算」的數字為估算,非院方標價。<br>
+    肉毒與玻尿酸的品牌、部位、單位(部位數 / u / cc)兩家寫法不完全一致,對照僅供參考,下針前請與院方確認。
+  </footer>
+</main>
+
+<script>
+/* ========== 資料區(未稅,韓元)。d / j 為 null 代表該家查無報價 ========== */
+const ITEMS = [];
+let _n = 0;
+/* 新增一筆:cat 分類 / name 名稱 / d,j 價格 / note 備註 / offD,offJ 該項專屬優惠(條列) */
+function add(cat, name, d, j, note, offD, offJ){
+  ITEMS.push({id:"i"+(_n++), cat, name, d, j, note:note||"", offD:offD||[], offJ:offJ||[]});
+}
+
+/* ---- 能量拉提(音波 / 電波 / ONDA) ---- */
+const C1 = "能量拉提(音波 / 電波 / ONDA)";
+add(C1,"ONDA 40 kJ",159000,400000,"JRYN 只列 10 kJ = 100,000,40 kJ 為乘 4 推算",
+  ["12 月限定:ONDA 40 KJ 均價 159,000(優惠 03)"],[]);
+add(C1,"海芙音波 300 發",54000,75000,"D-Day 宇宙版 18,000/100 發,300 發起施作;JRYN 原價",
+  ["初訪問優惠價"],["首次來院:宇宙版 Ultra F 100 發 10,000(見下一列)"]);
+add(C1,"海芙音波 600 發",108000,150000,"同上");
+add(C1,"海芙音波宇宙版 100 發",18000,10000,"D-Day 需 300 發起施作(實付 54,000);JRYN 為首次來院優惠價(原價 25,000)",
+  ["300 發起施作"],["首次來院價,是否可續買同價需確認"]);
+add(C1,"美版音波二代 300 發",1050000,990000,"D-Day 為美國極線音波二代 350,000/100 發(300 發起)換算");
+add(C1,"美版音波二代 600 發",2100000,1800000,"D-Day 同上換算",
+  [],["LIFT:美版超聲刀二代 600 發 1,790,000,另贈選項擇一","COMBO 完整拉提組合(見下方總覽)"]);
+add(C1,"鳳凰電波 FLX 600 發",1790000,1790000,"",
+  ["初訪問優惠價"],["LIFT:鳳凰電波 FLX 600 發 1,890,000,含選項擇一"]);
+add(C1,"眼部鳳凰電波 225 發",990000,890000,"JRYN 為眼周 Thermage 225 發");
+add(C1,"眼部海芙音波 100 發",70000,null,"D-Day 200 發起施作");
+
+/* ---- 微針 / 雷射 ---- */
+const C2 = "黃金微針 / 雷射";
+add(C2,"黃金微針(一般模式)",129000,149000,"D-Day 99,000 + 探頭 N25 30,000,含舒緩面膜;JRYN Potenza 一般模式,探頭費是否另計未標",
+  ["12 月限定 99,000 均價:黃金微針 + 舒緩面膜(探頭費另計)"],["毛孔管理課程 1,200,000 內含黃金微針(見下方總覽)"]);
+add(C2,"黃金微針(按壓模式)",null,249000,"D-Day 無此項報價");
+
+/* ---- 水光 / 麗珠蘭 / 膠原 ---- */
+const C3 = "水光 / 麗珠蘭(Rejuran)/ 膠原";
+add(C3,"眼部 Rejuran 1cc",99000,100000,"D-Day 對應麗珠蘭白盒 1cc(請確認為眼部款);JRYN 眼部 Rejuran I 1cc");
+add(C3,"麗珠蘭 紅盒 1cc",129000,150000,"JRYN 為 Rejuran HB 1cc",[],["拉提優惠可選贈麗珠蘭 2cc"]);
+add(C3,"麗珠蘭 黑盒 2cc",99000,180000,"JRYN 為 Rejuran Healer 2cc");
+add(C3,"BYRYZN 1cc",159000,200000,"");
+add(C3,"Re2O 1 支(vial)",550000,600000,"D-Day 另有 Re2O Fine 500,000");
+add(C3,"Gouri 水靈針 1 瓶",550000,400000,"");
+add(C3,"Sculptra 舒顏萃 1 瓶",600000,800000,"");
+
+/* ---- 玻尿酸 ---- */
+const C4 = "玻尿酸";
+/* D-Day 價格分兩組:A=額頭/法令紋/鼻樑/臉頰/下巴,B=嘴唇/臥蠶/眼下細紋/淚溝;JRYN 依部位列價 */
+const HA_AREAS = [
+  ["fh","額頭","A"],["cheek","蘋果肌 / 臉頰 / 法令紋","A"],["nose","鼻子(鼻樑)","A"],
+  ["chin","下巴","A"],["lip","嘴唇","B"],["eye","臥蠶","B"]
+];
+const HA = {
+  "Neuramis 仙女":   {dA:69000, dB:99000,  j:{fh:110000,cheek:90000, nose:130000,chin:60000, lip:150000,eye:null}, dNote:"D-Day 僅提供嘴唇"},
+  "Belotero 保柔緹": {dA:269000,dB:299000, j:{fh:210000,cheek:190000,nose:230000,chin:170000,lip:250000,eye:250000}},
+  "Restylane 瑞絲朗":{dA:299000,dB:319000, j:{fh:220000,cheek:220000,nose:240000,chin:200000,lip:400000,eye:320000}},
+  "Juvederm 喬雅登": {dA:299000,dB:319000, j:{fh:240000,cheek:240000,nose:260000,chin:220000,lip:450000,eye:300000}}
+};
+Object.entries(HA).forEach(([brand,o])=>{
+  HA_AREAS.forEach(([k,label,grp])=>{
+    let d = grp==="A" ? o.dA : o.dB;
+    if(k==="eye" && brand.startsWith("Neuramis")) d = null;       // 仙女僅提供嘴唇
+    const j = o.j[k];
+    if(d==null && j==null) return;
+    const note = k==="lip" ? "JRYN 為「嘴唇+嘴角 1cc」" : (k==="eye" ? "JRYN 臥蠶 1cc" : "1cc");
+    add(C4, `${brand} ${label} 1cc`, d, j, note);
+  });
+});
+/* 無法對應:只有單家才有的品牌 / 部位 */
+add(C4,"Amalian 阿瑪利安 額頭/法令紋/鼻樑/臉頰/下巴 1cc",129000,null,"JRYN 無此品牌");
+add(C4,"Amalian 阿瑪利安 嘴唇 1cc",159000,null,"JRYN 無此品牌;D-Day 僅提供嘴唇");
+add(C4,"Belotero 淚溝 / 眼下細紋 1cc",299000,null,"JRYN 淚溝為「+Juvelook 眼周」套組,不同");
+add(C4,"Restylane 淚溝 / 眼下細紋 1cc",319000,null,"同上");
+add(C4,"Juvederm 淚溝 / 眼下細紋 1cc",319000,null,"同上");
+add(C4,"Neuramis 愛心 1cc",null,180000,"D-Day 無此項");
+add(C4,"Neuramis 增強劑 1cc",null,150000,"D-Day 無此項");
+add(C4,"Rejuviel 額頭 / 太陽穴 1cc",null,149000,"D-Day 無此品牌");
+add(C4,"Rejuviel 蘋果肌 / 側臉頰 / 法令紋 1cc",null,129000,"D-Day 無此品牌");
+add(C4,"Rejuviel 鼻子 1cc",null,130000,"D-Day 無此品牌");
+add(C4,"Rejuviel 嘴唇+嘴角 1cc",null,190000,"D-Day 無此品牌");
+add(C4,"Rejuviel 下巴 1cc",null,99000,"D-Day 無此品牌");
+add(C4,"Belotero 淚溝+Juvelook 眼周",null,400000,"D-Day 無此套組");
+add(C4,"Juvederm 淚溝+Juvelook 眼周",null,420000,"D-Day 無此套組");
+add(C4,"Restylane 淚溝+Juvelook 眼周",null,440000,"D-Day 無此套組");
+add(C4,"Belotero 臥蠶 1.5cc",null,350000,"D-Day 只有 1cc");
+add(C4,"Juvederm 臥蠶 1.5cc",null,450000,"D-Day 只有 1cc");
+add(C4,"Restylane 臥蠶 1.5cc",null,480000,"D-Day 只有 1cc");
+add(C4,"Belotero 嘴唇+嘴角 1.5cc",null,350000,"D-Day 只有 1cc");
+add(C4,"Restylane Eyelight 1cc",null,500000,"D-Day 無此項");
+add(C4,"Restylane Kysse 1cc",null,300000,"D-Day 無此項");
+
+/* ---- 肉毒 ---- */
+const C5 = "肉毒";
+/* JRYN 肉毒價格表:[部位, 單位1, 單位2, {品牌:[價1,價2]}] */
+const BT_J = [
+  ["除皺","1 部位","3 部位",{Meditoxin:[10000,20000],Coretox:[20000,49000],Dysport:[40000,100000],Xeomin:[50000,120000],Allergan:[58000,130000]}],
+  ["嘴角","1 次",null,{Meditoxin:[25000],Coretox:[40000],Dysport:[50000],Xeomin:[60000],Allergan:[160000]}],
+  ["咬肌 / 方臉","1 次","3 次",{Meditoxin:[15000,40000],Coretox:[35000,99000],Dysport:[80000,210000],Xeomin:[90000,240000],Allergan:[100000,170000]}],
+  ["唾液腺 / 顳肌","1 次","3 次",{Meditoxin:[20000,50000],Coretox:[60000,150000],Dysport:[80000,210000],Xeomin:[90000,240000],Allergan:[180000,440000]}],
+  ["皮膚肉毒","首檔","次檔",{Meditoxin:[40000,50000],Coretox:[30000,80000],Dysport:[90000,200000],Xeomin:[150000,200000],Allergan:[99000]}],
+  ["斜方肌 / 小腿","50u","100u",{Meditoxin:[30000,60000],Coretox:[40000,80000],Dysport:[80000,160000],Xeomin:[90000,180000],Allergan:[200000,290000]}],
+  ["手掌多汗","首檔","次檔",{Meditoxin:[190000],Coretox:[70000],Dysport:[150000],Xeomin:[600000],Allergan:[400000,600000]}],
+  ["腋下多汗","首檔","次檔",{Meditoxin:[80000],Coretox:[70000],Dysport:[150000],Xeomin:[400000],Allergan:[400000,600000]}]
+];
+/* 品牌對照(D-Day 寫法):Coretox=Coretox、Xeomin=德國淨優明、Allergan=美國保妥適 */
+const BT_NAME = {Meditoxin:"Meditoxin(韓)",Coretox:"Coretox(韓)",Dysport:"Dysport(進口)",Xeomin:"Xeomin 淨優明(進口)",Allergan:"Allergan 保妥適(進口)"};
+/* D-Day 可對應的價格:key = 部位|品牌;idx 指定用 JRYN 的第幾檔來對照 */
+const BT_D = {
+  "除皺|Coretox":{d:19000,idx:0,note:"D-Day 圖未標部位數,以 JRYN 1 部位對照"},
+  "除皺|Xeomin":{d:34000,idx:0,note:"D-Day 圖未標部位數,以 JRYN 1 部位對照"},
+  "除皺|Allergan":{d:74000,idx:0,note:"D-Day 圖未標部位數,以 JRYN 1 部位對照"},
+  "咬肌 / 方臉|Coretox":{d:49000,idx:0,note:"D-Day 咬肌肉毒 1 次"},
+  "咬肌 / 方臉|Xeomin":{d:99000,idx:0,note:"D-Day 咬肌肉毒 1 次"},
+  "咬肌 / 方臉|Allergan":{d:159000,idx:0,note:"D-Day 咬肌肉毒;JRYN 為 25u,D-Day 劑量未標"},
+  "斜方肌 / 小腿|Xeomin":{d:179000,idx:1,note:"D-Day 德國身體肉毒 100u,以 JRYN 斜方肌/小腿 100u 對照(部位不一定相同)"}
+};
+const usedBT = new Set();
+BT_J.forEach(([grp,u1,u2,brands])=>{
+  Object.entries(brands).forEach(([b,prices])=>{
+    const key = grp+"|"+b, m = BT_D[key];
+    const idx = m ? m.idx : 0;
+    const unit = idx===0 ? u1 : u2;
+    const other = prices.length>1 ? `(${idx===0?u2:u1}:${(prices[idx===0?1:0]).toLocaleString("en-US")})` : "";
+    const offJ = (b==="Allergan") ? ["美國保妥適肉毒全套 600,000(咬肌 50u + 皺紋 3 部位 + 彈力肉毒素 2cc + 身體 100u)"] : [];
+    add(C5, `${grp} ${BT_NAME[b]} ${unit}`, m?m.d:null, prices[idx], (m?m.note+"。":"")+other, [], offJ);
+    if(m) usedBT.add(key);
+  });
+});
+/* D-Day 單家才有(品牌或項目 JRYN 沒有) */
+add(C5,"除皺 Newlux(韓)",8900,null,"JRYN 無此品牌");
+add(C5,"除皺 Jetema(韓)",24000,null,"JRYN 無此品牌");
+add(C5,"咬肌 Newlux(韓)",9900,null,"JRYN 無此品牌");
+add(C5,"咬肌 Jetema(韓)",69000,null,"JRYN 無此品牌");
+add(C5,"全臉緊緻 Newlux(韓)",39000,null,"JRYN 無全臉緊緻項目");
+add(C5,"全臉緊緻 德國淨優明",99000,null,"JRYN 無全臉緊緻項目");
+add(C5,"身體肉毒 Newlux(韓)100u",69000,null,"JRYN 斜方肌/小腿無 Newlux");
+
+/* ---- 除毛 ---- */
+const C6 = "除毛";
+add(C6,"腋下除毛(1 次,女性價)",10000,null,"JRYN 價目表查無除毛項目(只有「腋下色沉淨膚」,為不同療程);D-Day 男性表無腋下",
+  ["除毛 10 次套票享優惠(例:女性全臉 10 次 750,000)"],[]);
+
+/* ---- 兩家優惠總覽(僅條列) ---- */
+const OFF_D = [
+  "「初訪問優惠」:價目表上的價格皆為初訪(新客)價,另加 10% 稅",
+  "12 月 99,000 均價:① 黃金微針 + 舒緩面膜(探頭費另計,N25 為 30,000) ② Exosome 外泌體 + LDM 管理 6 分鐘 ③ 泛紅雷射 + 血管去除雷射 + 舒緩面膜",
+  "12 月 159,000 均價:① 鉑金 PTT + Genesis 雷射 + LDM 管理 6 分鐘 ② 進口唇部玻尿酸 + 微笑唇角肉毒 ③ ONDA 40 KJ",
+  "以上 12 月優惠:D-Day 醫院來院顧客專享、未含 10% 稅、僅限 12 月使用,價格可能變動或提前結束",
+  "除毛 10 次套票:女性全臉 750,000、絨毛 450,000、髮際線 250,000;男性下頦線+人中 400,000、全臉 1,000,000"
+];
+const OFF_J = [
+  "LIFT 拉提(一次選一項):美版超聲刀二代 600 發 1,790,000;鳳凰電波 FLX 600 發 1,890,000。各可再選贈品一項:喬雅露 1 瓶(藍/黑)、彈力肉毒素 3cc、美白針、麗珠蘭 2cc",
+  "COMBO 完整拉提組合(美版超聲刀 + 鳳凰電波):基礎 900 發 2,790,000(選項擇二);標準 1200 發 3,590,000(選項擇二);經典 1500 發 4,500,000(選項擇三)",
+  "SKIN 首次來院:海芙音波宇宙版 Ultra F 100 發 10,000",
+  "SKIN:美國保妥適肉毒全套 600,000(咬肌肉毒 50u + 皺紋肉毒 3 部位 + 彈力肉毒素 2cc + 身體肉毒 100u)",
+  "SKIN:經典方案毛孔管理課程 1,200,000(皮脂軟化 + 小氣泡毛孔清潔 + LHALA Peel 去皮脂 + 黃金微針 + 麗珠蘭 2cc + 肌膚鎮靜 + 氧氣童顏 + 軟面膜)",
+  "以上價格未含 10% VAT;優惠圖未標期限"
+];
+
+/* ========== 畫面邏輯 ========== */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+const selected = new Set();
+
+/* 產生一張表格的 HTML */
+function tableHTML(rows){
+  const body = rows.map(i=>{
+    const offs = [...i.offD.map(t=>`<li class="d">D-Day:${t}</li>`), ...i.offJ.map(t=>`<li class="j">JRYN:${t}</li>`)].join("");
+    return `<tr data-id="${i.id}">
+      <td><input type="checkbox" data-id="${i.id}"></td>
+      <td><b>${i.name}</b>${i.note?`<span class="sub2">${i.note}</span>`:""}</td>
+      <td class="p dcell"></td><td class="p jcell"></td><td class="p cmp"></td>
+      <td>${offs?`<ul class="off">${offs}</ul>`:'<span class="none">—</span>'}</td></tr>`;
+  }).join("");
+  return `<table><thead><tr><th style="width:34px"></th><th>療程 / 備註</th>
+    <th class="d">D-Day</th><th class="j">JRYN 南浦</th><th>較便宜</th><th>各自優惠</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function build(){
+  const cats = [...new Set(ITEMS.map(i=>i.cat))];
+  $("tables").innerHTML = cats.map(c=>{
+    const all = ITEMS.filter(i=>i.cat===c);
+    const both = all.filter(i=>i.d!=null && i.j!=null);
+    const solo = all.filter(i=>!(i.d!=null && i.j!=null));
+    let h = `<div class="cat">${c}</div>`;
+    if(both.length) h += `<div class="subhead">兩家都有報價(可比較)</div>` + tableHTML(both);
+    if(solo.length) h += `<details><summary>無法對應 / 單家才有(${solo.length} 項)</summary>${tableHTML(solo)}</details>`;
+    return h;
+  }).join("");
+
+  document.querySelectorAll('input[type=checkbox][data-id]').forEach(cb=>{
+    cb.addEventListener("change",()=>{ cb.checked?selected.add(cb.dataset.id):selected.delete(cb.dataset.id); update(); });
+  });
+  $("offD").innerHTML = OFF_D.map(t=>`<li>${t}</li>`).join("");
+  $("offJ").innerHTML = OFF_J.map(t=>`<li>${t}</li>`).join("");
+}
+
+function update(){
+  const rate = parseFloat($("rate").value) || 0;
+  const k = $("tax").checked ? 1.1 : 1;
+  const twd = v => "NT$" + fmt(Math.round(v*k*rate));
+  const krw = v => fmt(Math.round(v*k)) + " 韓元";
+  let dSum=0, jSum=0, dBoth=0, jBoth=0, bothCount=0; const missing=[];
+
+  ITEMS.forEach(i=>{
+    const tr = document.querySelector(`tr[data-id="${i.id}"]`);
+    tr.classList.toggle("sel", selected.has(i.id));
+    const cell = v => v==null ? '<span class="none">查無報價</span>' : `${fmt(Math.round(v*k))}<span class="sub2">≈ ${twd(v)}</span>`;
+    tr.querySelector(".dcell").innerHTML = cell(i.d);
+    tr.querySelector(".jcell").innerHTML = cell(i.j);
+    const cEl = tr.querySelector(".cmp");
+    if(i.d!=null && i.j!=null){
+      const diff = Math.abs(i.d-i.j);
+      cEl.innerHTML = i.d===i.j ? "相同" :
+        `<span class="best">${i.d<i.j?"D-Day":"JRYN"}</span><span class="sub2">省 ${fmt(Math.round(diff*k))}(${twd(diff)})</span>`;
+    } else cEl.innerHTML = '<span class="none">—</span>';
+
+    if(!selected.has(i.id)) return;
+    if(i.d!=null) dSum+=i.d; else missing.push(`${i.name}(D-Day 無報價)`);
+    if(i.j!=null) jSum+=i.j; else missing.push(`${i.name}(JRYN 無報價)`);
+    if(i.d!=null && i.j!=null){ dBoth+=i.d; jBoth+=i.j; bothCount++; }
+  });
+
+  $("dK").textContent = krw(dSum); $("dT").textContent = "≈ " + twd(dSum);
+  $("jK").textContent = krw(jSum); $("jT").textContent = "≈ " + twd(jSum);
+
+  if(bothCount===0){
+    $("verdict").textContent = selected.size ? "所選項目沒有兩家都有報價的" : "請先勾選項目";
+    $("diffT").textContent = "";
+  } else {
+    const diff = Math.abs(dBoth-jBoth);
+    const w = dBoth<jBoth ? "D-Day" : (dBoth>jBoth ? "JRYN" : "");
+    $("verdict").textContent = w ? `${w} 較便宜,省 ${krw(diff)}` : "兩家總價相同";
+    $("diffT").textContent = `共 ${bothCount} 項|D-Day ${krw(dBoth)} vs JRYN ${krw(jBoth)}|約省 ${twd(diff)}`;
+  }
+  $("missNote").textContent = missing.length ? "⚠ 以下項目只計入有報價的一家:" + missing.join("、") : "";
+}
+
+$("btnClear").onclick = ()=>{ selected.clear(); document.querySelectorAll('input[type=checkbox][data-id]').forEach(c=>c.checked=false); update(); };
+$("rate").addEventListener("input", update);
+$("tax").addEventListener("change", update);
+
+build();
+update();
+</script>
+</body>
+</html>
