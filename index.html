@@ -57,7 +57,53 @@
   .offbox ul{margin:0;padding-left:18px;font-size:13px}
   .offbox li{margin-bottom:4px}
   footer{margin-top:28px;font-size:12px;color:var(--muted)}
-  @media(max-width:860px){.cards,.offgrid{grid-template-columns:1fr}}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}
+  .presets .plabel{font-size:13px;color:var(--muted)}
+  .presets button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:14px;font-weight:600}
+  .presets button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  .picked{font-size:12px;color:var(--muted);margin:4px 0 0}
+  .pnote{font-size:12px;color:var(--warn);margin-top:2px}
+  input[type=checkbox]{width:20px;height:20px;accent-color:#1f2937}
+
+  @media(max-width:860px){.offgrid{grid-template-columns:1fr}}
+
+  /* ===== 手機版:表格改為卡片、合計列固定在畫面底部 ===== */
+  @media(max-width:760px){
+    header{padding:16px 14px 4px} h1{font-size:19px}
+    main{padding:0 14px 150px}
+    .controls{gap:8px;font-size:13px}
+    .controls input[type=number]{font-size:16px;width:92px}
+    .presets button{padding:9px 14px}
+    .cat{font-size:16px;margin-top:20px}
+
+    .summary{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;background:#fff;
+      border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+    .cards{grid-template-columns:1fr 1fr;gap:8px}
+    .card{padding:8px 10px;border-radius:10px}
+    .card h3{font-size:11px;margin-bottom:2px}
+    .card .krw{font-size:15px} .card .twd{font-size:12px}
+    .card.diff{grid-column:1 / 3;border-top-width:3px}
+    .card.diff .verdict{font-size:13px} .card.diff .twd{font-size:11px}
+    .note{font-size:11px;max-height:34px;overflow:auto}
+
+    table,thead,tbody{display:block;border:none;background:transparent}
+    thead{display:none}
+    tr{display:grid;grid-template-columns:34px 1fr 1fr;grid-template-areas:"chk name name" ". d j" ". cmp cmp" ". off off";
+       gap:2px 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+    td{display:block;border:none;padding:2px 0}
+    td.c-chk{grid-area:chk;padding-top:2px}
+    td.c-name{grid-area:name}
+    td.dcell{grid-area:d} td.jcell{grid-area:j} td.cmp{grid-area:cmp} td.c-off{grid-area:off}
+    td.dcell,td.jcell{background:#f8fafc;border-radius:8px;padding:6px 8px;margin-top:4px}
+    td.dcell::before,td.jcell::before{content:attr(data-label);display:block;font-size:11px;font-weight:700}
+    td.dcell::before{color:var(--d)} td.jcell::before{color:var(--j)}
+    td.cmp{font-size:13px;margin-top:2px}
+    td.cmp:not(:has(.best))::before{content:none}
+    td.c-off ul.off{margin-top:4px}
+    tr.sel{background:#fffbeb;border-color:#f59e0b}
+    details summary{padding:8px 0;font-size:14px}
+    footer{padding-bottom:20px}
+  }
 </style>
 </head>
 <body>
@@ -66,6 +112,10 @@
   <div class="sub">勾選療程,即時比較兩家各項與總價。價格單位:韓元(KRW),預設未含 10% 稅。兩家都有報價的項目放上方表格;對不起來的(單家才有或規格不同)收在「無法對應」。</div>
 </header>
 <main>
+  <div class="presets" id="presets"><span class="plabel">快捷選單:</span></div>
+  <div class="picked" id="picked"></div>
+  <div class="pnote" id="pnote"></div>
+
   <div class="controls">
     <button id="btnClear">清除勾選</button>
     <label>匯率 1 KRW = <input type="number" id="rate" step="0.000001" value="0.024787"> TWD</label>
@@ -124,6 +174,7 @@ add(C1,"鳳凰電波 FLX 600 發",1790000,1790000,"",
   ["初訪問優惠價"],["LIFT:鳳凰電波 FLX 600 發 1,890,000,含選項擇一"]);
 add(C1,"眼部鳳凰電波 225 發",990000,890000,"JRYN 為眼周 Thermage 225 發");
 add(C1,"眼部海芙音波 100 發",70000,null,"D-Day 200 發起施作");
+add(C1,"眼周 Ultherapy 100 發",null,600000,"JRYN 眼周超聲刀;D-Day 無同名項目(眼部療程見眼部海芙音波)");
 
 /* ---- 微針 / 雷射 ---- */
 const C2 = "黃金微針 / 雷射";
@@ -237,6 +288,8 @@ add(C5,"身體肉毒 Newlux(韓)100u",69000,null,"JRYN 斜方肌/小腿無 Newlu
 const C6 = "除毛";
 add(C6,"腋下除毛(1 次,女性價)",10000,null,"JRYN 價目表查無除毛項目(只有「腋下色沉淨膚」,為不同療程);D-Day 男性表無腋下",
   ["除毛 10 次套票享優惠(例:女性全臉 10 次 750,000)"],[]);
+add(C6,"鬍子除毛(下頦線+人中,男性 1 次)",80000,null,"JRYN 價目表查無除毛項目",
+  ["10 次套票 400,000"],[]);
 
 /* ---- 兩家優惠總覽(僅條列) ---- */
 const OFF_D = [
@@ -265,10 +318,10 @@ function tableHTML(rows){
   const body = rows.map(i=>{
     const offs = [...i.offD.map(t=>`<li class="d">D-Day:${t}</li>`), ...i.offJ.map(t=>`<li class="j">JRYN:${t}</li>`)].join("");
     return `<tr data-id="${i.id}">
-      <td><input type="checkbox" data-id="${i.id}"></td>
-      <td><b>${i.name}</b>${i.note?`<span class="sub2">${i.note}</span>`:""}</td>
-      <td class="p dcell"></td><td class="p jcell"></td><td class="p cmp"></td>
-      <td>${offs?`<ul class="off">${offs}</ul>`:'<span class="none">—</span>'}</td></tr>`;
+      <td class="c-chk"><input type="checkbox" data-id="${i.id}"></td>
+      <td class="c-name"><b>${i.name}</b>${i.note?`<span class="sub2">${i.note}</span>`:""}</td>
+      <td class="p dcell" data-label="D-Day"></td><td class="p jcell" data-label="JRYN"></td><td class="p cmp"></td>
+      <td class="c-off">${offs?`<ul class="off">${offs}</ul>`:'<span class="none">—</span>'}</td></tr>`;
   }).join("");
   return `<table><thead><tr><th style="width:34px"></th><th>療程 / 備註</th>
     <th class="d">D-Day</th><th class="j">JRYN 南浦</th><th>較便宜</th><th>各自優惠</th></tr></thead><tbody>${body}</tbody></table>`;
@@ -287,7 +340,7 @@ function build(){
   }).join("");
 
   document.querySelectorAll('input[type=checkbox][data-id]').forEach(cb=>{
-    cb.addEventListener("change",()=>{ cb.checked?selected.add(cb.dataset.id):selected.delete(cb.dataset.id); update(); });
+    cb.addEventListener("change",()=>{ cb.checked?selected.add(cb.dataset.id):selected.delete(cb.dataset.id); activePreset=null; update(); });
   });
   $("offD").innerHTML = OFF_D.map(t=>`<li>${t}</li>`).join("");
   $("offJ").innerHTML = OFF_J.map(t=>`<li>${t}</li>`).join("");
@@ -331,10 +384,48 @@ function update(){
     $("verdict").textContent = w ? `${w} 較便宜,省 ${krw(diff)}` : "兩家總價相同";
     $("diffT").textContent = `共 ${bothCount} 項|D-Day ${krw(dBoth)} vs JRYN ${krw(jBoth)}|約省 ${twd(diff)}`;
   }
+  const names = ITEMS.filter(i=>selected.has(i.id)).map(i=>i.name);
+  $("picked").textContent = names.length ? `已勾選 ${names.length} 項:` + names.join("、") : "";
+  const cur = PRESETS.find(p=>p.label===activePreset);
+  $("pnote").textContent = cur && cur.note ? "⚠ " + cur.note : "";
+  document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on", b.dataset.label===activePreset));
   $("missNote").textContent = missing.length ? "⚠ 以下項目只計入有報價的一家:" + missing.join("、") : "";
 }
 
-$("btnClear").onclick = ()=>{ selected.clear(); document.querySelectorAll('input[type=checkbox][data-id]').forEach(c=>c.checked=false); update(); };
+/* 依 selected 同步勾選框 */
+function syncChecks(){
+  document.querySelectorAll('input[type=checkbox][data-id]').forEach(c=>{ c.checked = selected.has(c.dataset.id); });
+}
+/* 展開被選項目所在的摺疊區,避免勾了卻看不到 */
+function openSelectedDetails(){
+  selected.forEach(id=>{ const tr=document.querySelector(`tr[data-id="${id}"]`); const d=tr&&tr.closest("details"); if(d) d.open=true; });
+}
+/* 快捷選單:依姓名對應勾選項目(以項目名稱比對) */
+const PRESETS = [
+  {label:"關", names:["ONDA 40 kJ","黃金微針(一般模式)","眼部 Rejuran 1cc","腋下除毛(1 次,女性價)"], note:""},
+  {label:"佛", names:["ONDA 40 kJ","海芙音波 300 發"], note:"韓國音波以海芙音波 300 發計(D-Day 300 發起施作)"},
+  {label:"成", names:["除皺 Coretox(韓) 1 部位","Juvederm 淚溝 / 眼下細紋 1cc","Juvederm 淚溝+Juvelook 眼周","眼部 Rejuran 1cc","黃金微針(一般模式)","Juvederm 喬雅登 嘴唇 1cc"],
+   note:"待確認:肉毒以除皺 Coretox 1 部位代表(可自行改勾);淚溝與豐唇皆用喬雅露(Juvederm),淚溝兩家規格不同分開列;麗珠蘭以眼部 1cc 計"},
+  {label:"哲", names:["ONDA 40 kJ","海芙音波 300 發","腋下除毛(1 次,女性價)","鬍子除毛(下頦線+人中,男性 1 次)","黃金微針(一般模式)"],
+   note:"待確認:腋下除毛用女性價,鬍子除毛以 D-Day 男性「下頦線+人中」1 次計(JRYN 無除毛)"},
+  {label:"劉(待確認)", names:["黃金微針(一般模式)","ONDA 40 kJ","眼部海芙音波 100 發","眼周 Ultherapy 100 發"],
+   note:"待確認:ONDA 是否要 40 kJ;「非鳳凰眼周療程」暫以 D-Day 眼部海芙音波、JRYN 眼周 Ultherapy 計,兩者機型不同"}
+];
+let activePreset = null;
+function applyPreset(pr){
+  selected.clear();
+  pr.names.forEach(n=>{ const it = ITEMS.find(i=>i.name===n); if(it) selected.add(it.id); else console.warn("找不到項目:",n); });
+  activePreset = pr.label;
+  syncChecks(); openSelectedDetails(); update();
+}
+function clearAll(){ selected.clear(); activePreset=null; syncChecks(); update(); }
+$("btnClear").onclick = clearAll;
+PRESETS.forEach(pr=>{
+  const b = document.createElement("button");
+  b.textContent = pr.label; b.dataset.label = pr.label;
+  b.onclick = ()=>applyPreset(pr);
+  $("presets").appendChild(b);
+});
 $("rate").addEventListener("input", update);
 $("tax").addEventListener("change", update);
 
